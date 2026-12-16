@@ -1,4 +1,5 @@
 const serverless = require('serverless-http');
+const { connectLambda } = require('@netlify/blobs');
 const { initDb } = require('./db');
 const { createApp } = require('./app');
 
@@ -39,6 +40,9 @@ async function getHandler() {
 async function handler(event, context) {
   if (context) {
     context.callbackWaitsForEmptyEventLoop = false;
+  }
+  if (event && event.blobs) {
+    connectLambda(event);
   }
   const fn = await getHandler();
   return fn(normalizeNetlifyEvent(event), context);

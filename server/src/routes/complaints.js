@@ -12,6 +12,7 @@ const { COMPLAINT_CATEGORIES, COMPLAINT_STATUSES, FEEDBACK_CATEGORIES, FEEDBACK_
 const { formatComplaint } = require('../utils/sanitize');
 const { notifyRecipient, notifyAllAdmins } = require('../services/notificationService');
 const { getIdempotentReplay, saveIdempotentResponse } = require('../services/idempotencyService');
+const { saveAttachment, readAttachment, deleteAttachment } = require('../services/attachmentService');
 
 const router = express.Router();
 
@@ -50,17 +51,18 @@ router.post('/', requireAuth, requireStudent, submissionLimiter, (req, res, next
       return res.status(400).json({ error: uploadErr.message || 'File upload failed.' });
     }
 
+    let storedAttachmentName = null;
     try {
       const idem = getIdempotentReplay(req);
       if (idem?.hit) {
-        if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+        await deleteAttachment(null, req.file?.path);
         res.setHeader('X-Idempotent-Replay', 'true');
         return res.status(idem.hit.statusCode).json(idem.hit.body);
       }
 
       const parsed = createComplaintSchema.safeParse(req.body);
       if (!parsed.success) {
-        if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+        await deleteAttachment(null, req.file?.path);
         return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid complaint data' });
       }
 
@@ -68,8 +70,12 @@ router.post('/', requireAuth, requireStudent, submissionLimiter, (req, res, next
       const data = parsed.data;
       const dept = await db.findDepartmentById(data.departmentId);
       if (!dept || !dept.isActive) {
-        if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+        await deleteAttachment(null, req.file?.path);
         return res.status(400).json({ error: 'Selected department does not exist or is inactive.' });
+      }
+
+      if (req.file) {
+        storedAttachmentName = await saveAttachment(req.file);
       }
 
       const year = new Date().getFullYear();
@@ -89,7 +95,7 @@ router.post('/', requireAuth, requireStudent, submissionLimiter, (req, res, next
           location: data.location,
           status: 'Submitted',
           attachmentId: req.file ? crypto.randomUUID() : null,
-          attachmentStoredName: req.file ? req.file.filename : null,
+          attachmentStoredName: storedAttachmentName,
           attachmentOriginalName: req.file ? req.file.originalname : null,
           attachmentMimeType: req.file ? req.file.mimetype : null,
           attachmentSize: req.file ? req.file.size : 0,
@@ -147,7 +153,7 @@ router.post('/', requireAuth, requireStudent, submissionLimiter, (req, res, next
       if (idem?.scopedKey) saveIdempotentResponse(idem.scopedKey, 201, responseBody);
       res.status(201).json(responseBody);
     } catch (err) {
-      if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      await deleteAttachment(storedAttachmentName, req.file?.path);
       next(err);
     }
   });
@@ -229,8 +235,8 @@ router.get('/:id/attachment', requireAuth, async (req, res, next) => {
     }
 
     const safeFileName = path.basename(complaint.attachmentStoredName);
-    const fullPath = path.join(env.uploadsDir, safeFileName);
-    if (!fs.existsSync(fullPath)) {
+    const stored = await readAttachment(safeFileName);
+    if (!stored) {
       return res.status(404).json({ error: 'Attachment file is missing from storage.' });
     }
 
@@ -239,7 +245,10 @@ router.get('/:id/attachment', requireAuth, async (req, res, next) => {
       'Content-Disposition',
       `inline; filename="${encodeURIComponent(complaint.attachmentOriginalName || safeFileName)}"`
     );
-    fs.createReadStream(fullPath).pipe(res);
+    if (stored.buffer) {
+      return res.send(stored.buffer);
+    }
+    fs.createReadStream(stored.filePath).pipe(res);
   } catch (err) {
     next(err);
   }
