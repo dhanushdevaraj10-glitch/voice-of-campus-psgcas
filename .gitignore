@@ -4,5 +4,6 @@ server/data/
 server/uploads/
 server/.env
 .env
+.netlify/
 *.log
 .DS_Store

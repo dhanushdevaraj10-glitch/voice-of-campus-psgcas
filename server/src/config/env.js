@@ -1,14 +1,23 @@
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const crypto = require('crypto');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
-const dataDir = path.resolve(__dirname, '../../data');
+const isServerless = Boolean(
+  process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.LAMBDA_TASK_ROOT
+);
+
+const dataDir = isServerless
+  ? path.join(os.tmpdir(), 'voc-data')
+  : path.resolve(__dirname, '../../data');
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
-const uploadsDir = path.resolve(__dirname, '../../uploads');
+const uploadsDir = isServerless
+  ? path.join(os.tmpdir(), 'voc-uploads')
+  : path.resolve(__dirname, '../../uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
@@ -30,6 +39,7 @@ function getOrCreateJwtSecret() {
 const mongodbUri = (process.env.MONGODB_URI || '').trim();
 
 module.exports = {
+  isServerless,
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',

@@ -35,7 +35,12 @@ function createApp() {
   );
 
   const allowedOrigins = new Set(
-    [env.clientOrigin, process.env.RENDER_EXTERNAL_URL].filter(Boolean)
+    [
+      env.clientOrigin,
+      process.env.RENDER_EXTERNAL_URL,
+      process.env.URL,
+      process.env.DEPLOY_PRIME_URL,
+    ].filter(Boolean)
   );
   app.use(
     cors({
@@ -77,6 +82,8 @@ function createApp() {
       max: 600,
       standardHeaders: true,
       legacyHeaders: false,
+      keyGenerator: (req) =>
+        req.ip || req.headers['x-nf-client-connection-ip'] || req.headers['x-forwarded-for'] || 'anonymous',
     })
   );
 

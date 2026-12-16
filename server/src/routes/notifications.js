@@ -1,4 +1,5 @@
 const express = require('express');
+const env = require('../config/env');
 const { getDb } = require('../db');
 const { requireAuth } = require('../middleware/auth');
 const { subscribeClient } = require('../services/realtimeService');
@@ -15,6 +16,12 @@ router.get('/stream', requireAuth, async (req, res, next) => {
 
     const db = getDb();
     const unreadCount = await db.countUnreadNotifications(req.user.id, req.user.accountType);
+
+    if (env.isServerless) {
+      res.write(`retry: 30000\nevent: connected\ndata: ${JSON.stringify({ unreadCount, mode: 'poll' })}\n\n`);
+      return res.end();
+    }
+
     res.write(`event: connected\ndata: ${JSON.stringify({ unreadCount })}\n\n`);
 
     const unsubscribe = subscribeClient(req.user.accountType, req.user.id, res);

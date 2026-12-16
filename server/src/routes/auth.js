@@ -16,6 +16,8 @@ const authLimiter = rateLimit({
   max: 30,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: (req) =>
+    req.ip || req.headers['x-nf-client-connection-ip'] || req.headers['x-forwarded-for'] || 'anonymous',
   message: { error: 'Too many authentication attempts. Please try again in 15 minutes.' },
 });
 
