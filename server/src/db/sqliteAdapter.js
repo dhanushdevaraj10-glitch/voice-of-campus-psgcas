@@ -1,4 +1,8 @@
-const { DatabaseSync } = require('node:sqlite');
+const sqliteModule =
+  typeof process.getBuiltinModule === 'function'
+    ? process.getBuiltinModule('sqlite')
+    : require(['node', 'sqlite'].join(':'));
+const { DatabaseSync } = sqliteModule;
 const crypto = require('crypto');
 
 function genId() {

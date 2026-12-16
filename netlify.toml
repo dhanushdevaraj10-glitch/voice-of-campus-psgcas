@@ -3,7 +3,7 @@
 [build]
   command = "npm run install:all && npm run build"
   publish = "client/dist"
-  environment = { NODE_VERSION = "22" }
+  environment = { NODE_VERSION = "24" }
 
 [functions]
   directory = "netlify/functions"
