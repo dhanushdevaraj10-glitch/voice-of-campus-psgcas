@@ -13,14 +13,6 @@
 
 ---
 
-## Live Deployment
-
-- **Production Portal:** [https://voice-of-campus-psgcas.netlify.app](https://voice-of-campus-psgcas.netlify.app)
-- **Administrator Portal:** [https://voice-of-campus-psgcas.netlify.app/admin/login](https://voice-of-campus-psgcas.netlify.app/admin/login)
-- **API Health Endpoint:** [https://voice-of-campus-psgcas.netlify.app/api/health](https://voice-of-campus-psgcas.netlify.app/api/health)
-
----
-
 ## Screenshots
 
 ### Desktop & Mobile Views
